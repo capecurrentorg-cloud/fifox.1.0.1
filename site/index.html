@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIFOX — Restaurant-owned operations and visibility</title>
+<meta name="description" content="FIFOX connects a restaurant's menu, delivery inventory, specials, dish photography, entertainment, social drafts, and live venue signals into one semi-autonomous workflow. The system prepares the work. The restaurant approves what goes public.">
+<style>
+  :root{
+    --bg:#101114; --panel:#17191f; --panel2:#1e2129; --text:#f4f1ea; --muted:#b8b3a7;
+    --fox:#f2762e; --fox2:#ffb25e; --line:#2b2f3a; --good:#7bd88f; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+  a{color:inherit}
+  .wrap{width:min(1120px,92vw);margin:0 auto}
+  header{position:sticky;top:0;z-index:10;background:rgba(16,17,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.14em}
+  .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--fox),var(--fox2));display:grid;place-items:center;color:#171006;font-weight:1000}
+  nav{display:flex;gap:18px;flex-wrap:wrap;font-size:.95rem;color:var(--muted)}
+  nav a{text-decoration:none}
+  nav a:hover{color:var(--text)}
+  .hero{padding:72px 0 52px;background:
+    radial-gradient(700px 340px at 85% 0%,rgba(242,118,46,.24),transparent 60%),
+    radial-gradient(600px 300px at 0% 20%,rgba(255,178,94,.12),transparent 55%)}
+  .eyebrow{display:inline-block;border:1px solid var(--line);background:var(--panel);color:var(--fox2);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;letter-spacing:.04em}
+  h1{font-size:clamp(2.3rem,6vw,4.6rem);line-height:1.02;margin:20px 0 18px;max-width:12ch}
+  h1 .accent{color:var(--fox)}
+  .lede{font-size:clamp(1.05rem,2.4vw,1.35rem);color:var(--muted);max-width:62ch;margin:0 0 28px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-block;text-decoration:none;font-weight:800;border-radius:999px;padding:13px 20px;border:1px solid var(--line)}
+  .btn.primary{background:var(--fox);color:#1b0e03;border-color:var(--fox)}
+  .btn.ghost{background:var(--panel);color:var(--text)}
+  .proof{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:38px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h3{margin:0 0 8px;font-size:1.05rem}
+  .card p{margin:0;color:var(--muted)}
+  section{padding:54px 0}
+  h2{font-size:clamp(1.7rem,4vw,2.6rem);line-height:1.1;margin:0 0 14px}
+  .sub{color:var(--muted);max-width:68ch;margin:0 0 26px}
+  .steps{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;counter-reset:step}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 20px 20px 64px;position:relative}
+  .step::before{counter-increment:step;content:counter(step);position:absolute;left:18px;top:18px;width:32px;height:32px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;font-weight:900;color:var(--fox2)}
+  .step h3{margin:0 0 6px}
+  .step p{margin:0;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .tag{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--fox2);margin-bottom:8px}
+  .band{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .split{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start}
+  ul.clean{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  ul.clean li{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:13px 15px;color:var(--muted)}
+  ul.clean strong{color:var(--text)}
+  .gate{border:1px solid rgba(123,216,143,.45);background:rgba(123,216,143,.08);border-radius:var(--radius);padding:22px}
+  .gate h3{margin-top:0;color:var(--good)}
+  .gate p{color:var(--muted);margin-bottom:0}
+  .final{text-align:center;padding:70px 0}
+  .final h2{max-width:18ch;margin-left:auto;margin-right:auto}
+  .final .sub{margin-left:auto;margin-right:auto}
+  footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:.95rem}
+  .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  @media (max-width:820px){
+    .proof,.grid,.steps,.split{grid-template-columns:1fr}
+    nav{display:none}
+    .hero{padding-top:48px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand"><span class="mark">F</span> FIFOX</div>
+    <nav aria-label="Primary">
+      <a href="#loop">Core loop</a>
+      <a href="#modules">Modules</a>
+      <a href="#principles">Principles</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <span class="eyebrow">Restaurant-owned operations + visibility</span>
+      <h1>Your inventory writes the special. <span class="accent">You approve it.</span></h1>
+      <p class="lede">FIFOX connects your website and menu, delivery records, live inventory, specials, dish photography, entertainment calendar, social drafts, and venue signals into one semi-autonomous workflow. The system prepares the work. The restaurant approves anything public, priced, or operationally consequential.</p>
+      <div class="cta">
+        <a class="btn primary" href="#loop">See the core loop</a>
+        <a class="btn ghost" href="#contact">Talk to FIFOX</a>
+      </div>
+      <div class="proof" aria-label="FIFOX commitments">
+        <div class="card"><h3>Restaurant-owned</h3><p>Your data, media, menu, and customer relationships stay yours, with an export path.</p></div>
+        <div class="card"><h3>Local-first</h3><p>On-site local models where practical, coordinated through the FIFOX pipeline. No VAPI dependency.</p></div>
+        <div class="card"><h3>Approval-gated</h3><p>No special, price, allergen statement, post, ad, or wait-time claim goes public without approval.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="loop">
+    <div class="wrap">
+      <h2>From delivery truck to dining room</h2>
+      <p class="sub">Most restaurants already own the ingredients for tonight's best special. They are sitting in the walk-in. FIFOX turns that stock into an approved, photographed, published offer.</p>
+      <div class="steps">
+        <div class="step"><h3>Photograph the delivery</h3><p>Staff photograph cases, labels, the invoice, or the packing slip when the truck drops.</p></div>
+        <div class="step"><h3>Confirm the draft</h3><p>FIFOX extracts items, quantities, units, costs, and expiry dates. Staff correct anything uncertain. No silent inventory changes.</p></div>
+        <div class="step"><h3>Build around surplus</h3><p>Unless the owner or chef specifies otherwise, specials are proposed around what the restaurant has most of, especially stock at risk of waste.</p></div>
+        <div class="step"><h3>Approve dish and price</h3><p>The restaurant approves the dish, description, price, allergens, servings, dates, and photo before anything is public.</p></div>
+        <div class="step"><h3>Publish everywhere once</h3><p>The approved special updates the website menu and becomes social and ad drafts using real dish photography or selected still frames.</p></div>
+        <div class="step"><h3>Learn from sell-through</h3><p>Sales, waste, and post performance feed the next recommendation, so each special gets smarter.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="modules" class="band">
+    <div class="wrap">
+      <h2>One pipeline, not a pile of apps</h2>
+      <p class="sub">Worker stages collaborate over the same restaurant state: intake, inventory, menu reasoning, media, copy, publishing, venue signals, and quality checks.</p>
+      <div class="grid">
+        <div class="card"><span class="tag">Menu</span><h3>Website + live menu</h3><p>Fast public pages generated from approved structured menu, specials, entertainment, hours, and location data.</p></div>
+        <div class="card"><span class="tag">Inventory</span><h3>Delivery-photo intake</h3><p>Photo and invoice extraction with confidence scores and staff confirmation before stock changes.</p></div>
+        <div class="card"><span class="tag">Specials</span><h3>Menu enhancer</h3><p>Surplus and expiring ingredients ranked against recipes, food cost, servings, allergens, and prep constraints.</p></div>
+        <div class="card"><span class="tag">Media</span><h3>Dish photo library</h3><p>Real dish photos and still frames, cropped for menu and social formats, with captions and usage history.</p></div>
+        <div class="card"><span class="tag">Reach</span><h3>Two posts a day, four core channels</h3><p>Approved enhanced dish photography becomes Instagram, Facebook, TikTok, and Google Business Profile outreach — lunch and dinner — each with one direct link to the special, menu, or ordering page. Optional extension packages add local listings, YouTube Shorts and Rumble video, and owner-chosen community channels such as Truth Social, X, and Threads.</p></div>
+        <div class="card"><span class="tag">Live venue</span><h3>Parking + wait signals</h3><p>Aggregate parking counts combined with POS, reservation, waitlist, kitchen, and host signals for a timestamped status or wait range.</p></div>
+        <div class="card"><span class="tag">Ordering</span><h3>Toast + Lunchbox reach</h3><p>Website ordering routes through supported Toast or Lunchbox rails into the POS and kitchen printers, while Lunchbox marketplace connections extend the same approved menu to delivery apps.</p></div>
+        <div class="card"><span class="tag">Menu creation</span><h3>Menus that sell honestly</h3><p>Clearer names, descriptions, dietary and allergen labels, price presentation, and specials placement — with food photography enhancement of the real dish, never a fake plate.</p></div>
+        <div class="card"><span class="tag">Phone</span><h3>"How busy are you?"</h3><p>Parking and dining-room occupancy, POS covers, reservations, waitlist, and kitchen times combine into a timestamped busy status or wait range for the website and phone, with host override.</p></div>
+        <div class="card"><span class="tag">Entertainment</span><h3>Venue entertainment schedule</h3><p>Live music, trivia, karaoke, comedy, and tastings on a real website calendar — tonight and this-week highlights, cover and age details, reservation links, and announcement drafts in the twice-daily outreach.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="principles">
+    <div class="wrap split">
+      <div>
+        <h2>Built like a restaurant person would build it</h2>
+        <p class="sub">FIFOX is not a generic SaaS dashboard rented back to you. It is an operations pipeline the restaurant owns, running local models where practical and connecting to Toast and other systems through supported extensions and APIs.</p>
+        <ul class="clean">
+          <li><strong>Deterministic where it counts.</strong> Inventory math, permissions, publishing rules, and audit records run in code, not vibes.</li>
+          <li><strong>Honest when data is weak.</strong> Stale inventory is labeled stale. Conflicting wait signals hide the estimate or ask the host.</li>
+          <li><strong>Private by design.</strong> Credentials, live inventory, sales data, and camera feeds never belong in a public repository.</li>
+          <li><strong>No fake food.</strong> Missing dish photo means use an approved real asset or take one. AI imagery is never presented as the actual dish.</li>
+        </ul>
+      </div>
+      <div class="gate">
+        <h3>The approval gate</h3>
+        <p>FIFOX can draft, rank, calculate, crop, caption, and prepare. It cannot publish a special, change a price, state an allergen claim, spend ad money, or promise a wait time on its own. A human at the restaurant says yes first. Every approval is recorded.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" id="contact">
+    <div class="wrap">
+      <h2>Turn what you already have into what sells tonight.</h2>
+      <p class="sub">FIFOX is in active development, building its first repeatable workflows in the open with its own businesses as the first customers. Restaurants interested in a founding pilot can start the conversation now.</p>
+      <div class="cta" style="justify-content:center">
+        <a class="btn primary" href="mailto:capecurrent.org@gmail.com?subject=FIFOX%20founding%20pilot">Email FIFOX</a>
+        <a class="btn ghost" href="#loop">Review the core loop</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div><strong>FIFOX</strong> — restaurant-owned operations and visibility.</div>
+    <div>The system prepares the work. The restaurant approves what goes public.</div>
+  </div>
+</footer>
+</body>
+</html>
