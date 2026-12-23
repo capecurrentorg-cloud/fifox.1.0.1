@@ -1,0 +1,24 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+token*.json
+
+# Live customer data
+data/private/
+customers/*/private/
+inventory-live/
+camera-feeds/
+backups/
+
+# Local/runtime files
+node_modules/
+__pycache__/
+.venv/
+dist/
+build/
+*.log
+.DS_Store
