@@ -1,0 +1,157 @@
+{
+  "name": "FIFOX Lead Follow-up",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "97b4b807-066f-5c4c-a538-8682174c03c6",
+      "name": "Daily 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT dedupe_key, received_at, from_name, from_email, phone, restaurant FROM leads WHERE status = 'New' AND followup_sent_at IS NULL AND datetime(received_at) <= datetime('now', '-48 hours');"
+      },
+      "id": "9526e1b4-729c-56e0-8058-c421a873b65c",
+      "name": "Due Leads (SQLite)",
+      "type": "n8n-nodes-base.sqlite",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "sqlite": {
+          "id": "REPLACE_IN_N8N",
+          "name": "FIFOX SQLite leads - create in n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst esc = (s) => String(s ?? '').replace(/'/g, \"''\");\nconst lines = items.map(l => '- ' + (l.restaurant || l.from_name || l.from_email)\n  + ' | ' + (l.from_email || '') + ' | ' + (l.phone || 'no phone')\n  + ' | received ' + l.received_at);\nconst keys = items.map(l => \"'\" + esc(l.dedupe_key) + \"'\").join(',');\nreturn [{ json: {\n  count: items.length,\n  list: lines.join('\\n'),\n  updateSql: \"UPDATE leads SET followup_sent_at = datetime('now') WHERE dedupe_key IN (\" + keys + \");\",\n} }];"
+      },
+      "id": "f110e35b-25fc-5528-93fb-1812316315c3",
+      "name": "Aggregate Due Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "capecurrent.org@gmail.com",
+        "toEmail": "wkingh2o2@gmail.com",
+        "subject": "={{ 'FIFOX follow-up due: ' + $json.count + ' lead(s) waiting 48h+' }}",
+        "text": "={{ ['These founding-pilot leads are still marked New after 48 hours. Reply or call, then mark them handled in the lead log so they stop nudging.', '', $json.list].join('\\n') }}",
+        "options": {}
+      },
+      "id": "f5b06014-a302-5f9e-8741-0995d6e383ac",
+      "name": "Nudge Winner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_IN_N8N",
+          "name": "FIFOX Gmail SMTP - create in n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $('Aggregate Due Leads').first().json.updateSql }}"
+      },
+      "id": "8c4989fb-646c-5406-8912-67998093f304",
+      "name": "Mark Nudged (SQLite)",
+      "type": "n8n-nodes-base.sqlite",
+      "typeVersion": 1,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "sqlite": {
+          "id": "REPLACE_IN_N8N",
+          "name": "FIFOX SQLite leads - create in n8n"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 9 AM": {
+      "main": [
+        [
+          {
+            "node": "Due Leads (SQLite)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Due Leads (SQLite)": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Due Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Due Leads": {
+      "main": [
+        [
+          {
+            "node": "Nudge Winner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nudge Winner": {
+      "main": [
+        [
+          {
+            "node": "Mark Nudged (SQLite)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}

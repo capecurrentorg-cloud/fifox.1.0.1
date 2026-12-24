@@ -44,3 +44,9 @@ The system prepares the work. The restaurant approves anything public, priced, o
 - Approval, audit, and performance feedback layer
 
 See `docs/architecture.md`, `docs/workflow.md`, and `docs/mvp-roadmap.md`.
+Build system: `docs/mother-hen-build-system.md`. Conveyor belt:
+`docs/n8n-conveyor.md` with importable workflows in `workflows/`, the lead
+reply prompt in `prompts/`, and the Mother Hen install in `infra/n8n/`.
+Program decisions (adopt / park / skip, with triggers): `docs/stack.md`.
+Customer value, packaging, and build order: `docs/value-roadmap.md`.
+Homepage draft: `site/index.html` (unpublished).

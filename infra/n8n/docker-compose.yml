@@ -1,0 +1,28 @@
+# FIFOX n8n conveyor belt — self-hosted on Mother Hen.
+# Copy this file and .env.example (renamed to .env) to the n8n folder on
+# Mother Hen, set N8N_ENCRYPTION_KEY in .env, then: docker compose up -d
+# UI: http://localhost:5678  (localhost only — do not port-forward)
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: fifox-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      - N8N_HOST=localhost
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=America/New_York
+      - TZ=America/New_York
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=336
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

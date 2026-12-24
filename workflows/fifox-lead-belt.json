@@ -1,0 +1,280 @@
+{
+  "name": "FIFOX Lead Belt",
+  "nodes": [
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "options": {}
+      },
+      "id": "031ae38e-cd4c-5945-88c9-b187005fa3e3",
+      "name": "Email Trigger (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "imap": {
+          "id": "REPLACE_IN_N8N",
+          "name": "FIFOX Gmail IMAP - create in n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst subject = item.subject || '';\nlet fromName = '', fromEmail = '';\nconst f = item.from;\nif (typeof f === 'string') { fromEmail = f; }\nelse if (f && Array.isArray(f.value) && f.value[0]) { fromName = f.value[0].name || ''; fromEmail = f.value[0].address || ''; }\nelse if (f && f.text) { fromName = f.text; }\nconst body = (item.text || item.textPlain || '').trim();\nconst pick = (label) => { const m = body.match(new RegExp('^' + label + '\\\\s*:\\\\s*(.+)$', 'im')); return m ? m[1].trim() : ''; };\nconst phoneMatch = body.match(/(\\+?1[\\s.-]?)?(\\(?\\d{3}\\)?[\\s.-]?)\\d{3}[\\s.-]?\\d{4}/);\nconst lead = {\n  subject,\n  fromName: pick('Name') || fromName,\n  fromEmail: pick('Email') || fromEmail,\n  restaurant: pick('Restaurant'),\n  phone: pick('Phone') || (phoneMatch ? phoneMatch[0] : ''),\n  body,\n  receivedAt: item.date || new Date().toISOString(),\n  messageId: item.messageId || '',\n};\nlead.dedupeKey = lead.messageId || (lead.fromEmail + '|' + lead.subject + '|' + lead.receivedAt);\nconst esc = (s) => String(s ?? '').replace(/'/g, \"''\");\nlead.sql = \"CREATE TABLE IF NOT EXISTS leads (dedupe_key TEXT PRIMARY KEY, received_at TEXT, from_name TEXT, from_email TEXT, phone TEXT, restaurant TEXT, subject TEXT, body TEXT, status TEXT DEFAULT 'New', followup_sent_at TEXT); \"\n  + \"INSERT OR IGNORE INTO leads (dedupe_key, received_at, from_name, from_email, phone, restaurant, subject, body) VALUES ('\"\n  + [lead.dedupeKey, lead.receivedAt, lead.fromName, lead.fromEmail, lead.phone, lead.restaurant, lead.subject, lead.body].map(esc).join(\"','\") + \"');\";\nreturn [{ json: lead }];"
+      },
+      "id": "a499d1fa-c9b8-53eb-9472-fa30e8e1cae7",
+      "name": "Normalize Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "05bf6ba6-f94a-5eaa-a4c1-d5ed6de250af",
+              "leftValue": "={{ $json.subject }}",
+              "rightValue": "FIFOX founding pilot",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "705b7e58-fe30-5b57-aa69-a00cb64ce7e9",
+      "name": "Is FIFOX Lead",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}"
+      },
+      "id": "4e0d140c-32da-5022-b0c5-415ecc9a52bf",
+      "name": "Log Lead (SQLite)",
+      "type": "n8n-nodes-base.sqlite",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "sqlite": {
+          "id": "REPLACE_IN_N8N",
+          "name": "FIFOX SQLite leads - create in n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "capecurrent.org@gmail.com",
+        "toEmail": "wkingh2o2@gmail.com",
+        "subject": "={{ 'FIFOX LEAD: ' + ($('Normalize Lead').first().json.restaurant || $('Normalize Lead').first().json.fromName || $('Normalize Lead').first().json.fromEmail) }}",
+        "text": "={{ ['New FIFOX founding-pilot lead.', '', 'Restaurant: ' + ($('Normalize Lead').first().json.restaurant || '(not given)'), 'Name: ' + ($('Normalize Lead').first().json.fromName || '(not given)'), 'Email: ' + $('Normalize Lead').first().json.fromEmail, 'Phone: ' + ($('Normalize Lead').first().json.phone || '(not given)'), 'Received: ' + $('Normalize Lead').first().json.receivedAt, '', $('Normalize Lead').first().json.body, '', 'Logged in fifox-leads.db. Draft reply packet follows in a separate email. Nothing sent to the customer.'].join('\\n') }}",
+        "options": {}
+      },
+      "id": "2195d8e1-6cb8-5c0e-a9e3-c1e5d78cf899",
+      "name": "Alert Winner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_IN_N8N",
+          "name": "FIFOX Gmail SMTP - create in n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Normalize Lead').first().json;\nconst prompt = [\n  'You draft a first reply for FIFOX, a restaurant operations platform run by Winner King. You are drafting only. A human reviews, edits, and sends.',\n  '',\n  'Rules:',\n  '- Use only facts present in the lead email below. Invent nothing: no price, no date, no promise, no feature claim, no customer name that is not there.',\n  '- If the lead gave a restaurant name, use it once. If they gave a personal name, greet them by it. If neither, greet plainly.',\n  '- Thank them for reaching out about the FIFOX founding pilot.',\n  '- Say FIFOX is in active development and founding-pilot conversations are open, and that the next step is a short call to see their operation and where they are bottlenecked.',\n  '- Ask one question only: what is the best phone number and time for that call? If they already gave a phone number, ask only for the best time.',\n  '- Keep it under 120 words. Plain, direct, warm. No hype, no exclamation marks, no signature block.',\n  '- Output the reply draft and nothing else. No preamble, no explanation.',\n  '',\n  'Lead email:',\n  lead.body || '(empty body)',\n].join('\\n');\n// Change the model name here if `ollama list` on Mother Hen shows a different one.\nreturn [{ json: { ollamaBody: { model: 'llama3.1', stream: false, prompt } } }];"
+      },
+      "id": "8eb92adf-dafd-5be9-a3d2-d1495fe0adda",
+      "name": "Build Draft Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:11434/api/generate",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.ollamaBody) }}",
+        "options": {}
+      },
+      "id": "f7bfd458-2e96-5ba7-bef3-726d3797c3f2",
+      "name": "Ollama Draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Normalize Lead').first().json;\nconst resp = $input.first().json || {};\nlet draft = (resp.response || '').trim();\nif (!draft) {\n  const greet = lead.fromName ? ('Hi ' + lead.fromName.split(' ')[0] + ',') : 'Hi,';\n  const ask = lead.phone ? 'What is the best time for a short call?' : 'What is the best phone number and time for a short call?';\n  draft = [greet, '', 'Thanks for reaching out about the FIFOX founding pilot'\n    + (lead.restaurant ? ' for ' + lead.restaurant : '') + '. FIFOX is in active development and founding-pilot conversations are open. Next step is a short call to see your operation and where you are bottlenecked.', '', ask].join('\\n');\n}\nconst who = lead.restaurant || lead.fromName || lead.fromEmail;\nreturn [{ json: {\n  draftSubject: 'DRAFT REPLY - approve before sending: ' + who,\n  draftText: ['Draft only. Nothing has been sent to the customer. Edit, then send from Gmail yourself.', '',\n    'To: ' + lead.fromEmail, 'Subject: Re: ' + lead.subject, '', draft, '',\n    '--- Lead as received ---', lead.body].join('\\n'),\n} }];"
+      },
+      "id": "64c9d3bf-464a-5d2c-9514-dca9b543766d",
+      "name": "Build Draft Packet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "capecurrent.org@gmail.com",
+        "toEmail": "wkingh2o2@gmail.com",
+        "subject": "={{ $json.draftSubject }}",
+        "text": "={{ $json.draftText }}",
+        "options": {}
+      },
+      "id": "f93bbf0b-064c-5ace-b976-9291ae54df16",
+      "name": "Email Draft to Winner",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1760,
+        0
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_IN_N8N",
+          "name": "FIFOX Gmail SMTP - create in n8n"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Lead": {
+      "main": [
+        [
+          {
+            "node": "Is FIFOX Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is FIFOX Lead": {
+      "main": [
+        [
+          {
+            "node": "Log Lead (SQLite)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Lead (SQLite)": {
+      "main": [
+        [
+          {
+            "node": "Alert Winner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Winner": {
+      "main": [
+        [
+          {
+            "node": "Build Draft Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Draft Prompt": {
+      "main": [
+        [
+          {
+            "node": "Ollama Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Draft": {
+      "main": [
+        [
+          {
+            "node": "Build Draft Packet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Draft Packet": {
+      "main": [
+        [
+          {
+            "node": "Email Draft to Winner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}
